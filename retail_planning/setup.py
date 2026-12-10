@@ -24,7 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'scene_setup = retail_planning.scene_setup:main'
+            'scene_setup = retail_planning.scene_setup:main',
+            'goto_pose = retail_planning.goto_pose:main',
         ],
     },
 )
