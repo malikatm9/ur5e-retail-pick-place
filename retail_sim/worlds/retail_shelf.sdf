@@ -49,5 +49,42 @@
         <collision name="board3_collision"><pose>-0.01 0 0.64 0 0 0</pose><geometry><box><size>0.28 0.76 0.02</size></box></geometry></collision>
       </link>
     </model>
+
+    <model name="cereal_box">
+      <pose>0.54 0 0.226 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.3</mass>
+          <inertia><ixx>0.001685</ixx><iyy>0.002465</iyy><izz>0.001025</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <visual name="visual"><geometry><box><size>0.19 0.07 0.25</size></box></geometry><material><ambient>0.8 0.2 0.2 1</ambient><diffuse>0.8 0.2 0.2 1</diffuse></material></visual>
+        <collision name="collision"><geometry><box><size>0.19 0.07 0.25</size></box></geometry><surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+      </link>
+    </model>
+
+    <model name="glass_jar">
+      <pose>0.54 0 0.461 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.35</mass>
+          <inertia><ixx>0.000543</ixx><iyy>0.000543</iyy><izz>0.000246</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <visual name="visual"><geometry><cylinder><radius>0.0375</radius><length>0.12</length></cylinder></geometry><material><ambient>0.7 0.85 0.9 0.4</ambient><diffuse>0.7 0.85 0.9 0.4</diffuse></material></visual>
+        <collision name="collision"><geometry><cylinder><radius>0.0375</radius><length>0.12</length></cylinder></geometry><surface><friction><ode><mu>0.3</mu><mu2>0.3</mu2></ode></friction></surface></collision>
+      </link>
+    </model>
+
+    <model name="pill_vial">
+      <pose>0.54 0 0.681 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.03</mass>
+          <inertia><ixx>0.0000107</ixx><iyy>0.0000107</iyy><izz>0.0000034</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <visual name="visual"><geometry><cylinder><radius>0.015</radius><length>0.06</length></cylinder></geometry><material><ambient>0.8 0.5 0.1 1</ambient><diffuse>0.8 0.5 0.1 1</diffuse></material></visual>
+        <collision name="collision"><geometry><cylinder><radius>0.015</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction></surface></collision>
+      </link>
+    </model>
+
   </world>
 </sdf>
