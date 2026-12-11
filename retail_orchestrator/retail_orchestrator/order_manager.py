@@ -3,6 +3,7 @@ import threading
 import time
 
 import rclpy
+from geometry_msgs.msg import PoseStamped
 from moveit_msgs.msg import MoveItErrorCodes
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
@@ -26,6 +27,9 @@ ITEMS = {
     "pill_vial": {"front_x": 0.525, "y": 0.0, "z": 0.681},
 }
 
+# Half the item's depth in x, to turn a detected centre into a front face.
+HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
+
 
 class OrderManager(Node):
     def __init__(self):
@@ -36,12 +40,35 @@ class OrderManager(Node):
         self._client = ActionClient(self, MoveGroup, "/move_action")
         self._status = self.create_publisher(String, "/order_status", 10)
         self._orders = queue.Queue()
+        self.declare_parameter("use_perception", True)
+        self.declare_parameter("max_age", 10.0)
+        self._seen = {}
+        for n in ITEMS:
+            self.create_subscription(
+                PoseStamped, f"/perception/{n}",
+                lambda m, n=n: self._on_seen(n, m), 1)
         self.create_subscription(Order, "/order", self._on_order, 10)
         self.get_logger().info("order_manager ready, waiting for orders on /order")
 
     def _on_order(self, msg):
         self.get_logger().info(f"received order {msg.order_id}: {list(msg.items)}")
         self._orders.put(msg)
+
+    def _on_seen(self, name, msg):
+        p = msg.pose.position
+        self._seen[name] = (p.x, p.y, p.z, time.time())
+
+    def _locate(self, name):
+        if self.get_parameter("use_perception").value:
+            end = time.time() + 3.0
+            while time.time() < end:
+                s = self._seen.get(name)
+                if s and time.time() - s[3] < self.get_parameter("max_age").value:
+                    self._say(f"{name}: detected x={s[0]:.3f} y={s[1]:.3f} z={s[2]:.3f}")
+                    return {"front_x": s[0] - HALF_X[name], "y": s[1], "z": s[2]}
+                time.sleep(0.1)
+            self._say(f"{name}: no recent detection, using fixed position")
+        return ITEMS[name]
 
     def _say(self, text):
         self.get_logger().info(text)
@@ -73,7 +100,7 @@ class OrderManager(Node):
         self._say(f"{order.order_id}: finished, placed={done} failed={failed}")
 
     def _pick_and_place(self, order_id, name):
-        item = ITEMS[name]
+        item = self._locate(name)
         x_grasp = item["front_x"] - self.get_parameter("standoff").value
         x_pre = x_grasp - self.get_parameter("clearance").value
         y, z = item["y"], item["z"]

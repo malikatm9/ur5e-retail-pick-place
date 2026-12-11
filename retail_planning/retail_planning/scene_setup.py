@@ -50,7 +50,11 @@ def collision_objects_from_world(sdf_path):
     objects = []
     for model in world.findall("model"):
         model_name = model.get("name")
-        model_pos = read_position(model)
+        try:
+            model_pos = read_position(model)
+        except ValueError:
+            print(f"skipping rotated model {model_name} (not a collision obstacle)")
+            continue
         for link in model.findall("link"):
             link_pos = read_position(link)
             collisions = link.findall("collision")
