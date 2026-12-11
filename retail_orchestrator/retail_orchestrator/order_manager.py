@@ -34,14 +34,16 @@ HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
 class OrderManager(Node):
     def __init__(self):
         super().__init__("order_manager")
-        self.declare_parameter("standoff", 0.15)
-        self.declare_parameter("clearance", 0.08)
+        # tool0 sits finger_length behind the item centre (jaw-centred grasp);
+        # pre-grasp is a further `clearance` back along x.
+        self.declare_parameter("finger_length", 0.15)
+        self.declare_parameter("clearance", 0.065)
         self.declare_parameter("attempts", 3)
         self._client = ActionClient(self, MoveGroup, "/move_action")
         self._status = self.create_publisher(String, "/order_status", 10)
         self._orders = queue.Queue()
         self.declare_parameter("use_perception", True)
-        self.declare_parameter("max_age", 10.0)
+        self.declare_parameter("max_age", 30.0)  # wall seconds; camera is slow under software GL
         self._seen = {}
         for n in ITEMS:
             self.create_subscription(
@@ -101,7 +103,8 @@ class OrderManager(Node):
 
     def _pick_and_place(self, order_id, name):
         item = self._locate(name)
-        x_grasp = item["front_x"] - self.get_parameter("standoff").value
+        centre_x = item["front_x"] + HALF_X[name]
+        x_grasp = centre_x - self.get_parameter("finger_length").value
         x_pre = x_grasp - self.get_parameter("clearance").value
         y, z = item["y"], item["z"]
         steps = [
@@ -132,6 +135,7 @@ class OrderManager(Node):
             text = f"{label} x={x:.3f} y={y:.3f} z={z:.3f} try {attempt}"
             if self._run(goal, text):
                 return True
+            time.sleep(1.0)  # let joint states settle before retrying
         return False
 
     def _move_joints(self, positions, label):
@@ -139,6 +143,7 @@ class OrderManager(Node):
             goal = goto_joints.build_goal(positions, True)
             if self._run(goal, f"{label} try {attempt}"):
                 return True
+            time.sleep(1.0)
         return False
 
     @staticmethod
@@ -163,9 +168,11 @@ class OrderManager(Node):
         if not self._wait(result, 120.0):
             self.get_logger().error(f"{label}: timed out waiting for result")
             return False
-        code = result.result().result.error_code.val
+        ec = result.result().result.error_code
+        code = ec.val
         name = goto_pose.ERROR_NAMES.get(code, "UNKNOWN")
-        self.get_logger().info(f"{label}: {name} ({code})")
+        extra = f" msg={ec.message!r} src={ec.source!r}" if code != MoveItErrorCodes.SUCCESS else ""
+        self.get_logger().info(f"{label}: {name} ({code}){extra}")
         return code == MoveItErrorCodes.SUCCESS
 
 

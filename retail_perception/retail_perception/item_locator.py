@@ -12,7 +12,9 @@ from sensor_msgs.msg import Image
 from retail_perception import train_model as t
 from retail_perception.camera_model import pixel_to_world
 
-HALF_DEPTH = {"cereal_box": 0.05, "glass_jar": 0.0375, "pill_vial": 0.015}
+# Optical-axis depth from the visible surface (at the keypoint ray) to the item
+# centre, from ray-box/cylinder intersection with this camera pose.
+HALF_DEPTH = {"cereal_box": 0.064, "glass_jar": 0.040, "pill_vial": 0.014}
 
 
 def median_depth(depth, u, v, r=3):

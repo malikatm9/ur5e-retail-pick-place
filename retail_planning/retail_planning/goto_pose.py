@@ -31,7 +31,7 @@ def build_goal(x, y, z, execute, quat=ORIENTATION):
     request.group_name = GROUP
     request.start_state.is_diff = True
     request.num_planning_attempts = 5
-    request.allowed_planning_time = 5.0
+    request.allowed_planning_time = 10.0
     request.max_velocity_scaling_factor = 0.3
     request.max_acceleration_scaling_factor = 0.3
 

@@ -2,8 +2,9 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
@@ -23,6 +24,7 @@ def generate_launch_description():
             "ur_type": "ur5e",
             "world_file": world_file,
             "launch_rviz": "false",
+            "gazebo_gui": LaunchConfiguration("gazebo_gui"),
         }.items(),
     )
 
@@ -50,4 +52,8 @@ def generate_launch_description():
         output="screen",
     )
 
-    return LaunchDescription([ur_control, ur_moveit, camera_bridge])
+    gui_arg = DeclareLaunchArgument(
+        "gazebo_gui", default_value="true",
+        description="Gazebo GUI; false runs the server only (much faster under software GL)")
+
+    return LaunchDescription([gui_arg, ur_control, ur_moveit, camera_bridge])

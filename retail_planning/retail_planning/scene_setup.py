@@ -94,7 +94,8 @@ def main():
         log.info(f"  {obj.id}: x={p.x:.3f} y={p.y:.3f} z={p.z:.3f}")
 
     client = node.create_client(ApplyPlanningScene, "/apply_planning_scene")
-    if not client.wait_for_service(timeout_sec=15.0):
+    # Long wait so this can be started together with the simulation.
+    if not client.wait_for_service(timeout_sec=120.0):
         log.error("/apply_planning_scene not available - is MoveIt running?")
         node.destroy_node()
         rclpy.shutdown()
