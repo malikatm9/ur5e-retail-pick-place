@@ -1,0 +1,156 @@
+import queue
+import threading
+import time
+
+import rclpy
+from moveit_msgs.msg import MoveItErrorCodes
+from rclpy.action import ActionClient
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from retail_interfaces.msg import Order
+from retail_planning import goto_joints, goto_pose
+from std_msgs.msg import String
+from moveit_msgs.action import MoveGroup
+
+# Joint angles of the safe start pose the simulation starts in.
+HOME = [0.0, -1.57, 0.0, -1.57, 0.0, 0.0]
+
+# Drop zone: tool0 position (x, y, z) in base_link.
+DROP = (0.35, -0.35, 0.40)
+
+# Items from retail_shelf.sdf (placeholder until perception provides them):
+# x of the front face, y and z of the centre, in base_link.
+ITEMS = {
+    "cereal_box": {"front_x": 0.445, "y": 0.0, "z": 0.226},
+    "glass_jar": {"front_x": 0.5025, "y": 0.0, "z": 0.461},
+    "pill_vial": {"front_x": 0.525, "y": 0.0, "z": 0.681},
+}
+
+
+class OrderManager(Node):
+    def __init__(self):
+        super().__init__("order_manager")
+        self.declare_parameter("standoff", 0.15)
+        self.declare_parameter("clearance", 0.08)
+        self.declare_parameter("attempts", 3)
+        self._client = ActionClient(self, MoveGroup, "/move_action")
+        self._status = self.create_publisher(String, "/order_status", 10)
+        self._orders = queue.Queue()
+        self.create_subscription(Order, "/order", self._on_order, 10)
+        self.get_logger().info("order_manager ready, waiting for orders on /order")
+
+    def _on_order(self, msg):
+        self.get_logger().info(f"received order {msg.order_id}: {list(msg.items)}")
+        self._orders.put(msg)
+
+    def _say(self, text):
+        self.get_logger().info(text)
+        self._status.publish(String(data=text))
+
+    def worker(self):
+        if not self._client.wait_for_server(timeout_sec=30.0):
+            self.get_logger().error("/move_action not available - is MoveIt running?")
+            return
+        while rclpy.ok():
+            try:
+                order = self._orders.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            self._process(order)
+
+    def _process(self, order):
+        done, failed = [], []
+        for name in order.items:
+            if name not in ITEMS:
+                self._say(f"{order.order_id}: unknown item '{name}', skipping")
+                failed.append(name)
+                continue
+            if self._pick_and_place(order.order_id, name):
+                done.append(name)
+            else:
+                failed.append(name)
+                self._move_joints(HOME, "recover to home")
+        self._say(f"{order.order_id}: finished, placed={done} failed={failed}")
+
+    def _pick_and_place(self, order_id, name):
+        item = ITEMS[name]
+        x_grasp = item["front_x"] - self.get_parameter("standoff").value
+        x_pre = x_grasp - self.get_parameter("clearance").value
+        y, z = item["y"], item["z"]
+        steps = [
+            ("pre-grasp", lambda: self._move_pose(x_pre, y, z, "pre-grasp")),
+            ("approach", lambda: self._move_pose(x_grasp, y, z, "approach")),
+            ("grasp", lambda: self._gripper("close", name)),
+            ("retreat", lambda: self._move_pose(x_pre, y, z, "retreat")),
+            ("move to drop", lambda: self._move_pose(*DROP, "drop zone")),
+            ("release", lambda: self._gripper("open", name)),
+            ("go home", lambda: self._move_joints(HOME, "home")),
+        ]
+        for label, action in steps:
+            self._say(f"{order_id}/{name}: {label}")
+            if not action():
+                self._say(f"{order_id}/{name}: {label} FAILED")
+                return False
+        return True
+
+    def _gripper(self, command, name):
+        # Placeholder until the gripper exists.
+        self.get_logger().info(f"gripper {command} on {name} (not attached yet)")
+        time.sleep(0.5)
+        return True
+
+    def _move_pose(self, x, y, z, label):
+        for attempt in range(1, self.get_parameter("attempts").value + 1):
+            goal = goto_pose.build_goal(x, y, z, True)
+            text = f"{label} x={x:.3f} y={y:.3f} z={z:.3f} try {attempt}"
+            if self._run(goal, text):
+                return True
+        return False
+
+    def _move_joints(self, positions, label):
+        for attempt in range(1, self.get_parameter("attempts").value + 1):
+            goal = goto_joints.build_goal(positions, True)
+            if self._run(goal, f"{label} try {attempt}"):
+                return True
+        return False
+
+    @staticmethod
+    def _wait(future, timeout):
+        end = time.time() + timeout
+        while not future.done():
+            if time.time() > end:
+                return False
+            time.sleep(0.05)
+        return True
+
+    def _run(self, goal, label):
+        send = self._client.send_goal_async(goal)
+        if not self._wait(send, 20.0):
+            self.get_logger().error(f"{label}: no answer from move_group")
+            return False
+        handle = send.result()
+        if not handle.accepted:
+            self.get_logger().error(f"{label}: goal rejected")
+            return False
+        result = handle.get_result_async()
+        if not self._wait(result, 120.0):
+            self.get_logger().error(f"{label}: timed out waiting for result")
+            return False
+        code = result.result().result.error_code.val
+        name = goto_pose.ERROR_NAMES.get(code, "UNKNOWN")
+        self.get_logger().info(f"{label}: {name} ({code})")
+        return code == MoveItErrorCodes.SUCCESS
+
+
+def main():
+    rclpy.init()
+    node = OrderManager()
+    threading.Thread(target=node.worker, daemon=True).start()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
