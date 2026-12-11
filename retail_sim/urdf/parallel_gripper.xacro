@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<!--
+  Simple two-finger parallel-jaw gripper, mounted on tool0.
+
+  Frames: tool0 z points out of the flange (towards the shelf), tool0 y is the
+  closing direction. Geometry along tool0 z:
+    0.00 - 0.05  palm (0.05 x 0.14 x 0.05 m)
+    0.05 - 0.18  fingers (pads 0.13 m long); grasp centre at z = 0.15
+  Each finger is a prismatic joint: q = 0 fully open (inner faces at y = +-0.05,
+  100 mm opening), q = 0.045 fully closed (inner faces at y = +-0.005).
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="parallel_gripper" params="parent prefix:=gripper_">
+    <xacro:property name="palm_x" value="0.05"/>
+    <xacro:property name="palm_y" value="0.14"/>
+    <xacro:property name="palm_z" value="0.05"/>
+    <xacro:property name="fing_x" value="0.03"/>
+    <xacro:property name="fing_y" value="0.01"/>
+    <xacro:property name="fing_z" value="0.13"/>
+    <xacro:property name="open_half" value="0.05"/>
+    <xacro:property name="stroke" value="0.045"/>
+
+    <joint name="${prefix}mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}palm"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${prefix}palm">
+      <visual>
+        <origin xyz="0 0 ${palm_z/2}"/>
+        <geometry><box size="${palm_x} ${palm_y} ${palm_z}"/></geometry>
+        <material name="gripper_grey"><color rgba="0.25 0.25 0.28 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${palm_z/2}"/>
+        <geometry><box size="${palm_x} ${palm_y} ${palm_z}"/></geometry>
+      </collision>
+      <xacro:box_inertia m="0.3" x="${palm_x}" y="${palm_y}" z="${palm_z}"/>
+    </link>
+
+    <!-- Grasp centre frame (between the finger pads), handy for RViz/debugging -->
+    <link name="${prefix}tcp"/>
+    <joint name="${prefix}tcp_joint" type="fixed">
+      <parent link="${prefix}palm"/>
+      <child link="${prefix}tcp"/>
+      <origin xyz="0 0 0.15" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:macro name="finger" params="side sign">
+      <joint name="${prefix}${side}_finger_joint" type="prismatic">
+        <parent link="${prefix}palm"/>
+        <child link="${prefix}${side}_finger"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <!-- positive q moves the finger towards the centre -->
+        <axis xyz="0 ${-sign} 0"/>
+        <limit lower="0.0" upper="${stroke}" effort="40.0" velocity="0.1"/>
+        <dynamics damping="1.0" friction="0.0"/>
+      </joint>
+      <link name="${prefix}${side}_finger">
+        <visual>
+          <origin xyz="0 ${sign*(open_half+fing_y/2)} ${palm_z+fing_z/2}"/>
+          <geometry><box size="${fing_x} ${fing_y} ${fing_z}"/></geometry>
+          <material name="gripper_pad"><color rgba="0.1 0.1 0.1 1"/></material>
+        </visual>
+        <collision>
+          <origin xyz="0 ${sign*(open_half+fing_y/2)} ${palm_z+fing_z/2}"/>
+          <geometry><box size="${fing_x} ${fing_y} ${fing_z}"/></geometry>
+        </collision>
+        <inertial>
+          <origin xyz="0 ${sign*(open_half+fing_y/2)} ${palm_z+fing_z/2}"/>
+          <mass value="0.05"/>
+          <inertia ixx="${0.05*(fing_y*fing_y+fing_z*fing_z)/12}" ixy="0" ixz="0"
+                   iyy="${0.05*(fing_x*fing_x+fing_z*fing_z)/12}" iyz="0"
+                   izz="${0.05*(fing_x*fing_x+fing_y*fing_y)/12}"/>
+        </inertial>
+      </link>
+      <gazebo reference="${prefix}${side}_finger">
+        <mu1>1.5</mu1>
+        <mu2>1.5</mu2>
+      </gazebo>
+      <!-- Finger actuation by a Gazebo PID position controller (force-limited, so the
+           fingers squeeze with at most cmd_max N when they stop on an item).
+           Both fingers listen to the same command; q = 0 open, 0.045 closed. -->
+      <gazebo>
+        <plugin filename="gz-sim-joint-position-controller-system"
+                name="gz::sim::systems::JointPositionController">
+          <joint_name>${prefix}${side}_finger_joint</joint_name>
+          <topic>/gripper/command</topic>
+          <p_gain>1000</p_gain>
+          <i_gain>0</i_gain>
+          <d_gain>10</d_gain>
+          <cmd_max>30</cmd_max>
+          <cmd_min>-30</cmd_min>
+        </plugin>
+      </gazebo>
+    </xacro:macro>
+
+    <xacro:finger side="left" sign="1"/>
+    <xacro:finger side="right" sign="-1"/>
+  </xacro:macro>
+
+  <!-- ros2_control entries for the fingers, state only (joint_states), since the
+       fingers are actuated by the Gazebo JointPositionController above. -->
+  <xacro:macro name="parallel_gripper_joint_control" params="prefix:=gripper_">
+    <xacro:macro name="finger_ctrl" params="side">
+      <joint name="${prefix}${side}_finger_joint">
+        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+    </xacro:macro>
+    <xacro:finger_ctrl side="left"/>
+    <xacro:finger_ctrl side="right"/>
+  </xacro:macro>
+</robot>

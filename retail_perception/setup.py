@@ -13,8 +13,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='malika',
-    maintainer_email='malikamanilal1234@gmail.com',
+    maintainer='maintainer',
+    maintainer_email='maintainer@example.com',
     description='Camera model, dataset collection and item localisation',
     license='Apache-2.0',
     extras_require={

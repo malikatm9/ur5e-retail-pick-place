@@ -11,11 +11,12 @@ from launch_ros.actions import Node
 def generate_launch_description():
     retail_share = get_package_share_directory("retail_sim")
     ur_sim_share = get_package_share_directory("ur_simulation_gz")
-    ur_moveit_share = get_package_share_directory("ur_moveit_config")
 
     world_file = os.path.join(retail_share, "worlds", "retail_shelf.sdf")
+    description_file = os.path.join(retail_share, "urdf", "ur5e_gripper.urdf.xacro")
+    controllers_file = os.path.join(retail_share, "config", "ur5e_gripper_controllers.yaml")
 
-    # Gazebo + robot + ros2_control, in our shelf world (no RViz here)
+    # Gazebo + UR5e with our gripper + ros2_control, in our shelf world (no RViz here)
     ur_control = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(ur_sim_share, "launch", "ur_sim_control.launch.py")
@@ -23,21 +24,20 @@ def generate_launch_description():
         launch_arguments={
             "ur_type": "ur5e",
             "world_file": world_file,
+            "description_file": description_file,
+            "controllers_file": controllers_file,
             "launch_rviz": "false",
             "gazebo_gui": LaunchConfiguration("gazebo_gui"),
         }.items(),
     )
 
-    # MoveIt planning, using the simulation clock, with RViz
+
+    # MoveIt planning with the gripper-aware SRDF, simulation clock, RViz
     ur_moveit = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(ur_moveit_share, "launch", "ur_moveit.launch.py")
+            os.path.join(retail_share, "launch", "retail_moveit.launch.py")
         ),
-        launch_arguments={
-            "ur_type": "ur5e",
-            "use_sim_time": "true",
-            "launch_rviz": "true",
-        }.items(),
+        launch_arguments={"use_sim_time": "true", "launch_rviz": "true"}.items(),
     )
 
     camera_bridge = Node(
@@ -48,6 +48,8 @@ def generate_launch_description():
             "/shelf_camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
             "/shelf_camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
             "/shelf_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+            # Gripper command (ROS -> Gazebo JointPositionController on both fingers)
+            "/gripper/command@std_msgs/msg/Float64]gz.msgs.Double",
         ],
         output="screen",
     )

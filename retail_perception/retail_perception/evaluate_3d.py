@@ -11,8 +11,7 @@ from retail_perception import train_model as t
 from retail_perception.camera_model import pixel_to_world
 
 DATA = t.DATA
-# half of each item's extent along the camera's viewing direction (approximate)
-HALF_DEPTH = {"cereal_box": 0.05, "glass_jar": 0.0375, "pill_vial": 0.015}
+from retail_perception.item_locator import HALF_DEPTH  # same offsets as the live node
 
 
 def median_depth(depth, u, v, r=3):
@@ -53,6 +52,7 @@ def main():
     for name, e in errors.items():
         e = np.array(e) * 1000
         print(f"{name}: n={len(e)} mean {e.mean():.1f} mm  median {np.median(e):.1f} mm  max {e.max():.1f} mm")
+    print(f"validation frames: {len(val_tags)}")
 
 
 if __name__ == "__main__":

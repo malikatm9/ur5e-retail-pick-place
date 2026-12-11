@@ -4,7 +4,7 @@
   <name>retail_sim</name>
   <version>0.1.0</version>
   <description>Gazebo retail shelf world and bringup for a UR5e pick-and-place system.</description>
-  <maintainer email="malikamanilal1234@gmail.com">malika</maintainer>
+  <maintainer email="maintainer@example.com">maintainer</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -17,6 +17,12 @@
   <exec_depend>gz_ros2_control</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>ur_robot_driver</exec_depend>
+  <exec_depend>moveit_configs_utils</exec_depend>
+  <exec_depend>moveit_ros_move_group</exec_depend>
+  <exec_depend>rviz2</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

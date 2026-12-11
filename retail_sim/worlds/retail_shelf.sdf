@@ -90,6 +90,24 @@
     </model>
 
 
+    <!-- Drop bin for placed items (open top, 0.24 x 0.24 x 0.15 m) -->
+    <model name="drop_bin">
+      <static>true</static>
+      <pose>0.25 -0.45 0 0 0 0</pose>
+      <link name="link">
+        <visual name="floor_visual"><pose>0 0 0.005 0 0 0</pose><geometry><box><size>0.24 0.24 0.01</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+        <collision name="floor_collision"><pose>0 0 0.005 0 0 0</pose><geometry><box><size>0.24 0.24 0.01</size></box></geometry></collision>
+        <visual name="front_visual"><pose>-0.115 0 0.075 0 0 0</pose><geometry><box><size>0.01 0.24 0.15</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+        <collision name="front_collision"><pose>-0.115 0 0.075 0 0 0</pose><geometry><box><size>0.01 0.24 0.15</size></box></geometry></collision>
+        <visual name="back_visual"><pose>0.115 0 0.075 0 0 0</pose><geometry><box><size>0.01 0.24 0.15</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+        <collision name="back_collision"><pose>0.115 0 0.075 0 0 0</pose><geometry><box><size>0.01 0.24 0.15</size></box></geometry></collision>
+        <visual name="left_visual"><pose>0 -0.115 0.075 0 0 0</pose><geometry><box><size>0.24 0.01 0.15</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+        <collision name="left_collision"><pose>0 -0.115 0.075 0 0 0</pose><geometry><box><size>0.24 0.01 0.15</size></box></geometry></collision>
+        <visual name="right_visual"><pose>0 0.115 0.075 0 0 0</pose><geometry><box><size>0.24 0.01 0.15</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+        <collision name="right_collision"><pose>0 0.115 0.075 0 0 0</pose><geometry><box><size>0.24 0.01 0.15</size></box></geometry></collision>
+      </link>
+    </model>
+
     <model name="shelf_camera">
       <static>true</static>
       <pose>0.0 0.45 0.70 0 0.342 -0.695</pose>

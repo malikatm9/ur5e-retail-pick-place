@@ -4,7 +4,7 @@
   <name>retail_interfaces</name>
   <version>0.1.0</version>
   <description>Message definitions for the retail pick-and-place system</description>
-  <maintainer email="malikamanilal1234@gmail.com">malika</maintainer>
+  <maintainer email="maintainer@example.com">maintainer</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

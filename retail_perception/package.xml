@@ -4,7 +4,7 @@
   <name>retail_perception</name>
   <version>0.0.0</version>
   <description>Camera model, dataset collection and item localisation</description>
-  <maintainer email="malikamanilal1234@gmail.com">malika</maintainer>
+  <maintainer email="maintainer@example.com">maintainer</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>

@@ -4,7 +4,7 @@
   <name>retail_orchestrator</name>
   <version>0.0.0</version>
   <description>Order handling and pick-and-place sequencing</description>
-  <maintainer email="malikamanilal1234@gmail.com">malika</maintainer>
+  <maintainer email="maintainer@example.com">maintainer</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
@@ -12,6 +12,8 @@
   <depend>std_msgs</depend>
   <depend>retail_interfaces</depend>
   <depend>retail_planning</depend>
+  <depend>sensor_msgs</depend>
+  <depend>builtin_interfaces</depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

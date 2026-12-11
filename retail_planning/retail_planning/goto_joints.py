@@ -25,7 +25,7 @@ def build_goal(positions, execute):
     req = goal.request
     req.group_name = GROUP
     req.num_planning_attempts = 5
-    req.allowed_planning_time = 5.0
+    req.allowed_planning_time = 10.0
     req.max_velocity_scaling_factor = 0.3
     req.max_acceleration_scaling_factor = 0.3
     req.start_state.is_diff = True

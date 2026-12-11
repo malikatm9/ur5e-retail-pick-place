@@ -13,8 +13,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='malika',
-    maintainer_email='malikamanilal1234@gmail.com',
+    maintainer='maintainer',
+    maintainer_email='maintainer@example.com',
     description='Planning scene and motion goals for the retail shelf',
     license='Apache-2.0',
     extras_require={
