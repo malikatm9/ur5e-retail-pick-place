@@ -25,10 +25,11 @@ ERROR_NAMES = {
 }
 
 
-def build_goal(x, y, z, execute):
+def build_goal(x, y, z, execute, quat=ORIENTATION):
     goal = MoveGroup.Goal()
     request = goal.request
     request.group_name = GROUP
+    request.start_state.is_diff = True
     request.num_planning_attempts = 5
     request.allowed_planning_time = 5.0
     request.max_velocity_scaling_factor = 0.3
@@ -57,7 +58,7 @@ def build_goal(x, y, z, execute):
         orientation.orientation.y,
         orientation.orientation.z,
         orientation.orientation.w,
-    ) = ORIENTATION
+    ) = quat
     orientation.absolute_x_axis_tolerance = 0.1
     orientation.absolute_y_axis_tolerance = 0.1
     orientation.absolute_z_axis_tolerance = 0.1
@@ -82,6 +83,10 @@ def main():
     node.declare_parameter("y", 0.0)
     node.declare_parameter("z", 0.45)
     node.declare_parameter("execute", False)
+    node.declare_parameter("qx", ORIENTATION[0])
+    node.declare_parameter("qy", ORIENTATION[1])
+    node.declare_parameter("qz", ORIENTATION[2])
+    node.declare_parameter("qw", ORIENTATION[3])
     x = node.get_parameter("x").value
     y = node.get_parameter("y").value
     z = node.get_parameter("z").value
@@ -92,7 +97,8 @@ def main():
         if not client.wait_for_server(timeout_sec=15.0):
             log.error("/move_action not available - is MoveIt running?")
             return
-        send_future = client.send_goal_async(build_goal(x, y, z, execute))
+        quat = tuple(node.get_parameter(n).value for n in ("qx", "qy", "qz", "qw"))
+        send_future = client.send_goal_async(build_goal(x, y, z, execute, quat))
         rclpy.spin_until_future_complete(node, send_future)
         handle = send_future.result()
         if not handle.accepted:
@@ -104,6 +110,8 @@ def main():
         name = ERROR_NAMES.get(code, "UNKNOWN")
         mode = "plan+execute" if execute else "plan only"
         log.info(f"goal x={x:.3f} y={y:.3f} z={z:.3f} ({mode}) -> {name} ({code})")
+        ec = result_future.result().result.error_code
+        log.info(f"message={ec.message!r} source={ec.source!r}")
     finally:
         node.destroy_node()
         rclpy.shutdown()
