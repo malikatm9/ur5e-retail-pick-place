@@ -4,6 +4,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
@@ -37,4 +38,16 @@ def generate_launch_description():
         }.items(),
     )
 
-    return LaunchDescription([ur_control, ur_moveit])
+    camera_bridge = Node(
+        package="ros_gz_bridge",
+        executable="parameter_bridge",
+        name="camera_bridge",
+        arguments=[
+            "/shelf_camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
+            "/shelf_camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image",
+            "/shelf_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+        ],
+        output="screen",
+    )
+
+    return LaunchDescription([ur_control, ur_moveit, camera_bridge])

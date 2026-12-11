@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'collect_data = retail_perception.collect_data:main',
+            'item_locator = retail_perception.item_locator:main',
         ],
     },
 )
