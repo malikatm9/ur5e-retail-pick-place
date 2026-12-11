@@ -3,6 +3,7 @@
 Same as ur_moveit_config/launch/ur_moveit.launch.py, but the SRDF comes from
 retail_sim/config/ur5e_gripper.srdf.xacro (gripper group + collision pairs).
 The URDF is taken from the /robot_description topic, as in the original.
+Adapted from Universal Robots ur_moveit_config (BSD-3-Clause, Copyright (c) Universal Robots A/S).
 """
 import os
 from pathlib import Path

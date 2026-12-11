@@ -37,10 +37,16 @@ No GPU is needed.
 ## Build
 
 ```bash
+source /opt/ros/jazzy/setup.bash
 mkdir -p ~/ur5e_ws/src && cd ~/ur5e_ws/src
 git clone <repository-url> .
-cd ~/ur5e_ws && colcon build && source install/setup.bash
+cd ~/ur5e_ws
+rosdep install --from-paths src --ignore-src -y   # any missing ROS dependencies
+colcon build
+source install/setup.bash
 ```
+
+Source `~/ur5e_ws/install/setup.bash` in every new terminal (or add it to `~/.bashrc`).
 
 Trained model weights: `retail_perception/models/itemnet.pt`. Copy them to the default location:
 
@@ -137,6 +143,10 @@ ros2 run retail_perception collect_data --ros-args -p count:=120   # auto-labell
 ~/venvs/perception/bin/python -m retail_perception.train_model     # writes ~/models/itemnet.pt
 ~/venvs/perception/bin/python -m retail_perception.evaluate_3d     # 3D error on the validation split
 ```
+
+## Third-party sources
+
+The robot, driver, MoveIt configuration and Gazebo integration are the official Universal Robots ROS 2 packages, installed with apt and not included here. Three files are adapted from them and keep their BSD-3-Clause attribution: `retail_sim/config/ur5e_gripper_controllers.yaml` and `retail_sim/urdf/ur5e_gripper.urdf.xacro` (from `ur_simulation_gz`), and `retail_sim/launch/retail_moveit.launch.py` (from `ur_moveit_config`).
 
 ## Known limitations
 

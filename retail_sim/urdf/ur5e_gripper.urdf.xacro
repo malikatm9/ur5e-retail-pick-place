@@ -3,6 +3,7 @@
   UR arm for Gazebo (same as ur_simulation_gz/urdf/ur_gz.urdf.xacro) plus our
   parallel gripper on tool0. The fingers are added to the same ros2_control
   system as the arm joints. Takes the same xacro args ur_sim_control.launch.py passes.
+  Adapted from Universal Robots ur_simulation_gz (BSD-3-Clause, Copyright (c) Universal Robots A/S).
 -->
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
   <xacro:arg name="name" default="ur"/>
