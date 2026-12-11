@@ -76,6 +76,51 @@ Item names: `cereal_box`, `glass_jar`, `pill_vial`. Unknown names are reported a
 | `attempts` | `6` | tries per motion step |
 | `use_perception` | `true` | use camera detections; `false` uses nominal item positions |
 
+## ROS interfaces
+
+| Name | Kind | Type | From -> to |
+| --- | --- | --- | --- |
+| `/order` | topic | `retail_interfaces/Order` | user -> `order_manager` |
+| `/order_status` | topic | `std_msgs/String` | `order_manager` -> user |
+| `/shelf_camera/image`, `/shelf_camera/depth_image`, `/shelf_camera/camera_info` | topics | `sensor_msgs/Image`, `CameraInfo` | Gazebo (via `ros_gz_bridge`) -> `item_locator` |
+| `/perception/<item>` | topic | `geometry_msgs/PoseStamped` (frame `base_link`) | `item_locator` -> `order_manager` |
+| `/move_action` | action | `moveit_msgs/MoveGroup` | `order_manager` -> `move_group` |
+| `/compute_ik`, `/compute_cartesian_path` | services | MoveIt | `order_manager` -> `move_group` |
+| `/execute_trajectory` | action | `moveit_msgs/ExecuteTrajectory` | `order_manager` -> `move_group` |
+| `/apply_planning_scene` | service | `moveit_msgs/ApplyPlanningScene` | `scene_setup`, `order_manager` -> `move_group` |
+| `/gripper/command` | topic | `std_msgs/Float64` (finger position, 0 open .. 0.045 m closed) | `order_manager` -> Gazebo finger controllers |
+| `/joint_states` | topic | `sensor_msgs/JointState` | `joint_state_broadcaster` -> all |
+
+## order_manager parameters
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `finger_length` | 0.15 m | tool0 to grasp centre |
+| `finger_tip` | 0.18 m | tool0 to fingertips |
+| `clearance` | 0.02 m | fingertip gap to the item's front face at pre-grasp |
+| `attempts` | 3 (6 from the launch file) | tries per motion step |
+| `use_perception` | true | use camera detections, else nominal positions |
+| `max_age` | 30 s | oldest detection accepted |
+
+## World
+
+| Element | Pose / size | Notes |
+| --- | --- | --- |
+| Shelf | centre (0.55, 0, 0); boards x 0.40-0.68 m | board tops at z = 0.10 / 0.40 / 0.65 m |
+| Cereal box | (0.54, 0, 0.226); 0.19 x 0.07 x 0.25 m; 0.30 kg; mu 0.8 | bottom board |
+| Glass jar | (0.54, 0, 0.461); cylinder r 0.0375, h 0.12 m; 0.35 kg; mu 0.3 | middle board, semi-transparent |
+| Pill vial | (0.54, 0, 0.681); cylinder r 0.015, h 0.06 m; 0.03 kg; mu 0.6 | top board |
+| Shelf camera | (0, 0.45, 0.70), pitch 0.342, yaw -0.695 rad | RGB-D, 640 x 480, HFOV 1.2 rad, 2 Hz |
+| Drop bin | (0.25, -0.45, 0); 0.24 x 0.24 x 0.15 m | placed items |
+
+Every box and cylinder collision in `retail_shelf.sdf` is loaded into the MoveIt planning scene by `scene_setup`.
+
+## Troubleshooting
+
+- **Gazebo GUI crashes on WSL2:** keep `software_gl:=true` (default).
+- **Shelf not drawn in RViz:** RViz can start after the scene is loaded. Re-run `ros2 run retail_planning scene_setup`, or toggle *MotionPlanning > Scene Geometry > Show Scene Geometry*.
+- **Robot starts in collision / plans refused:** restart the launch; avoid RViz *Plan & Execute* while an order runs.
+
 ## How it works
 
 1. **Simulation:** `ur_simulation_gz` spawns the UR5e (with the gripper on `tool0`) into `retail_shelf.sdf`. ros2_control runs the `scaled_joint_trajectory_controller`; each finger has a Gazebo position controller commanded on `/gripper/command`.
