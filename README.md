@@ -141,7 +141,7 @@ Every box and cylinder collision in `retail_shelf.sdf` is loaded into the MoveIt
 With the simulation running:
 
 ```bash
-ros2 run retail_perception collect_data --ros-args -p count:=120   # auto-labelled frames in ~/dataset
+~/venvs/perception/bin/python -m retail_perception.collect_data --ros-args -p count:=300   # auto-labelled frames in ~/dataset
 ~/venvs/perception/bin/python -m retail_perception.train_model     # writes ~/models/itemnet.pt
 ~/venvs/perception/bin/python -m retail_perception.evaluate_3d     # 3D error on the validation split
 ```
@@ -153,5 +153,6 @@ The robot, driver, MoveIt configuration and Gazebo integration are the official 
 ## Known limitations
 
 - Item orientation is assumed upright and unrotated; only the position is measured.
-- With the gripper attached, the cereal box is out of reach for the front grasp (its pre-grasp would put the wrist against the robot base).
+- The network was trained on 300 rendered frames from one fixed camera and lighting setup.
+- Some motions need two or more planning attempts (the orchestrator retries them).
 - Under software rendering the simulation runs at about half real time.

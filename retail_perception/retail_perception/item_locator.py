@@ -10,11 +10,10 @@ from rclpy.node import Node
 from sensor_msgs.msg import Image
 
 from retail_perception import train_model as t
-from retail_perception.camera_model import pixel_to_world
+from retail_perception.camera_model import locate_item
 
-# Optical-axis depth from the visible surface (at the keypoint ray) to the item
-# centre, from ray-box/cylinder intersection with this camera pose.
-HALF_DEPTH = {"cereal_box": 0.064, "glass_jar": 0.040, "pill_vial": 0.014}
+# The offset from the visible surface to the item centre is computed per detection
+# from the camera ray and the item's shape (camera_model.locate_item).
 
 
 def median_depth(depth, u, v, r=3):
@@ -53,7 +52,7 @@ class ItemLocator(Node):
             d = median_depth(self.depth, u, v)
             if not np.isfinite(d):
                 continue
-            p = pixel_to_world(u, v, d + HALF_DEPTH[name])
+            p = locate_item(name, u, v, d)
             out = PoseStamped()
             out.header.stamp = msg.header.stamp
             out.header.frame_id = "base_link"

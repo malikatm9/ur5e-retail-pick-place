@@ -8,10 +8,9 @@ import numpy as np
 import torch
 
 from retail_perception import train_model as t
-from retail_perception.camera_model import pixel_to_world
+from retail_perception.camera_model import locate_item
 
 DATA = t.DATA
-from retail_perception.item_locator import HALF_DEPTH  # same offsets as the live node
 
 
 def median_depth(depth, u, v, r=3):
@@ -47,7 +46,7 @@ def main():
             d = median_depth(depth, u, v)
             if not np.isfinite(d):
                 continue
-            est = pixel_to_world(u, v, d + HALF_DEPTH[name])
+            est = locate_item(name, u, v, d)  # same as the live node
             errors[name].append(np.linalg.norm(est - np.array(label[name]["world"])))
     for name, e in errors.items():
         e = np.array(e) * 1000
