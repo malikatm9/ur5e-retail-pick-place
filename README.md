@@ -112,12 +112,14 @@ Item names: `cereal_box`, `glass_jar`, `pill_vial`. Unknown names are reported a
 
 | Element | Pose / size | Notes |
 | --- | --- | --- |
-| Shelf | centre (0.55, 0, 0); boards x 0.40-0.68 m | board tops at z = 0.10 / 0.40 / 0.65 m |
-| Cereal box | (0.54, 0, 0.226); 0.19 x 0.07 x 0.25 m; 0.30 kg; mu 0.8 | bottom board |
-| Glass jar | (0.54, 0, 0.461); cylinder r 0.0375, h 0.12 m; 0.35 kg; mu 0.3 | middle board, semi-transparent |
-| Pill vial | (0.54, 0, 0.681); cylinder r 0.015, h 0.06 m; 0.03 kg; mu 0.6 | top board |
+| Shelf | centre (0.65, 0, 0); boards x 0.50-0.78 m | board tops at z = 0.10 / 0.40 / 0.65 m |
+| Cereal box | (0.64, 0, 0.226); 0.19 x 0.07 x 0.25 m; 0.30 kg; mu 0.8 | bottom board |
+| Glass jar | (0.64, 0, 0.461); cylinder r 0.0375, h 0.12 m; 0.35 kg; mu 0.3 | middle board, semi-transparent |
+| Pill vial | (0.64, 0, 0.681); cylinder r 0.015, h 0.06 m; 0.03 kg; mu 0.6 | top board |
 | Shelf camera | (0, 0.45, 0.70), pitch 0.342, yaw -0.695 rad | RGB-D, 640 x 480, HFOV 1.2 rad, 2 Hz |
-| Drop bin | (0.25, -0.45, 0); 0.24 x 0.24 x 0.15 m | placed items |
+| Packing table + drop bin | (0.25, -0.45); table top z = 0.40 m; bin 0.24 x 0.24 x 0.15 m | placed items |
+| Room | tiled floor, walls at the back, front and right; left side open | visual only |
+| Decoration | stacked storage boxes (back-right corner), yellow floor tape around the robot cell | visual only, outside the camera view |
 
 Every box and cylinder collision in `retail_shelf.sdf` is loaded into the MoveIt planning scene by `scene_setup`.
 

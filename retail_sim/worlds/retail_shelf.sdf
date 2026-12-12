@@ -34,9 +34,113 @@
       </link>
     </model>
 
+    <light type="point" name="ceiling_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0.4 0 2.3 0 0 0</pose>
+      <diffuse>0.6 0.6 0.58 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <attenuation><range>8</range><constant>0.6</constant><linear>0.05</linear><quadratic>0.01</quadratic></attenuation>
+    </light>
+
+    <!-- Tiled floor, 0.6 m tiles (visual only; the ground plane provides the collision) -->
+    <model name="tiled_floor">
+      <static>true</static>
+      <link name="link">
+        <visual name="tile_0_visual"><pose>-0.9 -1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_1_visual"><pose>-0.9 -0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_2_visual"><pose>-0.9 -0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_3_visual"><pose>-0.9 0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_4_visual"><pose>-0.9 0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_5_visual"><pose>-0.9 1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_6_visual"><pose>-0.3 -1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_7_visual"><pose>-0.3 -0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_8_visual"><pose>-0.3 -0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_9_visual"><pose>-0.3 0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_10_visual"><pose>-0.3 0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_11_visual"><pose>-0.3 1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_12_visual"><pose>0.3 -1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_13_visual"><pose>0.3 -0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_14_visual"><pose>0.3 -0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_15_visual"><pose>0.3 0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_16_visual"><pose>0.3 0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_17_visual"><pose>0.3 1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_18_visual"><pose>0.9 -1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_19_visual"><pose>0.9 -0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_20_visual"><pose>0.9 -0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_21_visual"><pose>0.9 0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_22_visual"><pose>0.9 0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_23_visual"><pose>0.9 1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_24_visual"><pose>1.5 -1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_25_visual"><pose>1.5 -0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_26_visual"><pose>1.5 -0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_27_visual"><pose>1.5 0.3 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+        <visual name="tile_28_visual"><pose>1.5 0.9 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.82 0.82 0.8 1</ambient><diffuse>0.82 0.82 0.8 1</diffuse></material></visual>
+        <visual name="tile_29_visual"><pose>1.5 1.5 0.001 0 0 0</pose><geometry><box><size>0.59 0.59 0.002</size></box></geometry><material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Room walls, 2.4 m high: back, front (behind the robot) and right; the left side (y = -1.85 m) is open for viewing.
+         Visual only; they are well outside the arm's reach. -->
+    <model name="room_walls">
+      <static>true</static>
+      <link name="link">
+        <visual name="wall_back_visual"><pose>1.85 0 1.2 0 0 0</pose><geometry><box><size>0.1 3.7 2.4</size></box></geometry><material><ambient>0.88 0.86 0.8 1</ambient><diffuse>0.88 0.86 0.8 1</diffuse></material></visual>
+        <visual name="wall_front_visual"><pose>-1.25 0 1.2 0 0 0</pose><geometry><box><size>0.1 3.7 2.4</size></box></geometry><material><ambient>0.88 0.86 0.8 1</ambient><diffuse>0.88 0.86 0.8 1</diffuse></material></visual>
+        <visual name="wall_right_visual"><pose>0.3 1.85 1.2 0 0 0</pose><geometry><box><size>3.2 0.1 2.4</size></box></geometry><material><ambient>0.88 0.86 0.8 1</ambient><diffuse>0.88 0.86 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Packing table under the drop bin (top surface at z = 0.40 m) -->
+    <model name="packing_table">
+      <static>true</static>
+      <pose>0.25 -0.45 0 0 0 0</pose>
+      <link name="link">
+        <visual name="top_visual"><pose>0 0 0.39 0 0 0</pose><geometry><box><size>0.5 0.5 0.02</size></box></geometry><material><ambient>0.5 0.36 0.22 1</ambient><diffuse>0.5 0.36 0.22 1</diffuse></material></visual>
+        <collision name="top_collision"><pose>0 0 0.39 0 0 0</pose><geometry><box><size>0.5 0.5 0.02</size></box></geometry></collision>
+        <visual name="leg1_visual"><pose>0.22 0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry><material><ambient>0.5 0.36 0.22 1</ambient><diffuse>0.5 0.36 0.22 1</diffuse></material></visual>
+        <collision name="leg1_collision"><pose>0.22 0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry></collision>
+        <visual name="leg2_visual"><pose>-0.22 0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry><material><ambient>0.5 0.36 0.22 1</ambient><diffuse>0.5 0.36 0.22 1</diffuse></material></visual>
+        <collision name="leg2_collision"><pose>-0.22 0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry></collision>
+        <visual name="leg3_visual"><pose>0.22 -0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry><material><ambient>0.5 0.36 0.22 1</ambient><diffuse>0.5 0.36 0.22 1</diffuse></material></visual>
+        <collision name="leg3_collision"><pose>0.22 -0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry></collision>
+        <visual name="leg4_visual"><pose>-0.22 -0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry><material><ambient>0.5 0.36 0.22 1</ambient><diffuse>0.5 0.36 0.22 1</diffuse></material></visual>
+        <collision name="leg4_collision"><pose>-0.22 -0.22 0.19 0 0 0</pose><geometry><box><size>0.04 0.04 0.38</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <!-- Stacked cardboard storage boxes in the back-right corner (decoration, outside the camera view; visual only) -->
+    <model name="storage_boxes">
+      <static>true</static>
+      <link name="link">
+        <visual name="box_a_visual"><pose>1.52 1.52 0.2 0 0 0</pose><geometry><box><size>0.5 0.5 0.4</size></box></geometry><material><ambient>0.66 0.49 0.3 1</ambient><diffuse>0.66 0.49 0.3 1</diffuse></material></visual>
+        <visual name="box_b_visual"><pose>1.52 1.52 0.55 0 0 0</pose><geometry><box><size>0.46 0.46 0.3</size></box></geometry><material><ambient>0.58 0.42 0.25 1</ambient><diffuse>0.58 0.42 0.25 1</diffuse></material></visual>
+        <visual name="box_c_visual"><pose>1.53 1.5 0.85 0 0 0</pose><geometry><box><size>0.4 0.4 0.3</size></box></geometry><material><ambient>0.66 0.49 0.3 1</ambient><diffuse>0.66 0.49 0.3 1</diffuse></material></visual>
+        <visual name="box_d_visual"><pose>1.52 0.98 0.2 0 0 0</pose><geometry><box><size>0.5 0.5 0.4</size></box></geometry><material><ambient>0.58 0.42 0.25 1</ambient><diffuse>0.58 0.42 0.25 1</diffuse></material></visual>
+        <visual name="box_e_visual"><pose>1.5 1.0 0.52 0 0 0</pose><geometry><box><size>0.4 0.45 0.24</size></box></geometry><material><ambient>0.66 0.49 0.3 1</ambient><diffuse>0.66 0.49 0.3 1</diffuse></material></visual>
+        <visual name="box_f_visual"><pose>0.98 1.55 0.15 0 0 0</pose><geometry><box><size>0.45 0.4 0.3</size></box></geometry><material><ambient>0.66 0.49 0.3 1</ambient><diffuse>0.66 0.49 0.3 1</diffuse></material></visual>
+        <visual name="box_a_tape_visual"><pose>1.52 1.52 0.401 0 0 0</pose><geometry><box><size>0.06 0.49 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+        <visual name="box_b_tape_visual"><pose>1.52 1.52 0.7010000000000001 0 0 0</pose><geometry><box><size>0.06 0.45080000000000003 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+        <visual name="box_c_tape_visual"><pose>1.53 1.5 1.001 0 0 0</pose><geometry><box><size>0.06 0.392 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+        <visual name="box_d_tape_visual"><pose>1.52 0.98 0.401 0 0 0</pose><geometry><box><size>0.06 0.49 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+        <visual name="box_e_tape_visual"><pose>1.5 1.0 0.641 0 0 0</pose><geometry><box><size>0.06 0.441 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+        <visual name="box_f_tape_visual"><pose>0.98 1.55 0.301 0 0 0</pose><geometry><box><size>0.06 0.392 0.002</size></box></geometry><material><ambient>0.8 0.7 0.5 1</ambient><diffuse>0.8 0.7 0.5 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Yellow floor safety tape marking the robot cell (visual only) -->
+    <model name="safety_tape">
+      <static>true</static>
+      <link name="link">
+        <visual name="tape_n_visual"><pose>-0.1 0.65 0.003 0 0 0</pose><geometry><box><size>0.95 0.05 0.002</size></box></geometry><material><ambient>0.95 0.8 0.1 1</ambient><diffuse>0.95 0.8 0.1 1</diffuse></material></visual>
+        <visual name="tape_s_visual"><pose>-0.1 -0.8 0.003 0 0 0</pose><geometry><box><size>0.95 0.05 0.002</size></box></geometry><material><ambient>0.95 0.8 0.1 1</ambient><diffuse>0.95 0.8 0.1 1</diffuse></material></visual>
+        <visual name="tape_w_visual"><pose>-0.55 -0.075 0.003 0 0 0</pose><geometry><box><size>0.05 1.45 0.002</size></box></geometry><material><ambient>0.95 0.8 0.1 1</ambient><diffuse>0.95 0.8 0.1 1</diffuse></material></visual>
+        <visual name="tape_e_visual"><pose>0.35 -0.075 0.003 0 0 0</pose><geometry><box><size>0.05 1.45 0.002</size></box></geometry><material><ambient>0.95 0.8 0.1 1</ambient><diffuse>0.95 0.8 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
     <model name="retail_shelf">
       <static>true</static>
-      <pose>0.55 0 0 0 0 0</pose>
+      <pose>0.65 0 0 0 0 0</pose>
       <link name="frame">
         <visual name="left_side_visual"><pose>0 -0.39 0.375 0 0 0</pose><geometry><box><size>0.30 0.02 0.75</size></box></geometry><material><ambient>0.55 0.40 0.25 1</ambient><diffuse>0.55 0.40 0.25 1</diffuse></material></visual>
         <collision name="left_side_collision"><pose>0 -0.39 0.375 0 0 0</pose><geometry><box><size>0.30 0.02 0.75</size></box></geometry></collision>
@@ -54,7 +158,7 @@
     </model>
 
     <model name="cereal_box">
-      <pose>0.54 0 0.226 0 0 0</pose>
+      <pose>0.64 0 0.226 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.3</mass>
@@ -66,7 +170,7 @@
     </model>
 
     <model name="glass_jar">
-      <pose>0.54 0 0.461 0 0 0</pose>
+      <pose>0.64 0 0.461 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.35</mass>
@@ -78,7 +182,7 @@
     </model>
 
     <model name="pill_vial">
-      <pose>0.54 0 0.681 0 0 0</pose>
+      <pose>0.64 0 0.681 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.03</mass>
@@ -93,7 +197,7 @@
     <!-- Drop bin for placed items (open top, 0.24 x 0.24 x 0.15 m) -->
     <model name="drop_bin">
       <static>true</static>
-      <pose>0.25 -0.45 0 0 0 0</pose>
+      <pose>0.25 -0.45 0.40 0 0 0</pose>
       <link name="link">
         <visual name="floor_visual"><pose>0 0 0.005 0 0 0</pose><geometry><box><size>0.24 0.24 0.01</size></box></geometry><material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
         <collision name="floor_collision"><pose>0 0 0.005 0 0 0</pose><geometry><box><size>0.24 0.24 0.01</size></box></geometry></collision>

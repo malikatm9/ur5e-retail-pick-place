@@ -15,14 +15,14 @@ from retail_perception.camera_model import bbox, project
 
 WORLD = "retail_world"
 OUT = os.path.expanduser("~/dataset")
-Y_RANGE = (-0.25, 0.25)
+Y_RANGE = (-0.20, 0.20)  # keeps the whole cereal box inside the image
 # resting z of the centre, size (x, y, z), allowed x range on the board
 ITEMS = {
-    "cereal_box": {"z": 0.226, "size": (0.19, 0.07, 0.25), "xr": (0.50, 0.57)},
-    "glass_jar": {"z": 0.461, "size": (0.075, 0.075, 0.12), "xr": (0.50, 0.60)},
-    "pill_vial": {"z": 0.681, "size": (0.03, 0.03, 0.06), "xr": (0.48, 0.62)},
+    "cereal_box": {"z": 0.226, "size": (0.19, 0.07, 0.25), "xr": (0.60, 0.67)},
+    "glass_jar": {"z": 0.461, "size": (0.075, 0.075, 0.12), "xr": (0.60, 0.70)},
+    "pill_vial": {"z": 0.681, "size": (0.03, 0.03, 0.06), "xr": (0.58, 0.72)},
 }
-HOME_X, HOME_Y = 0.54, 0.0
+HOME_X, HOME_Y = 0.64, 0.0
 
 
 def set_pose(name, x, y, z):

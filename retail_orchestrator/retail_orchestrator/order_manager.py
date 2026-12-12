@@ -21,20 +21,24 @@ from builtin_interfaces.msg import Duration
 # Joint angles of the safe start pose the simulation starts in.
 HOME = [0.0, -1.57, 0.0, -1.57, 0.0, 0.0]
 
-# Drop zone: tool0 position (x, y, z) in base_link. The grasp centre is 0.15 m
-# ahead of tool0, i.e. above the drop_bin at (0.25, -0.45) in retail_shelf.sdf.
-DROP = (0.10, -0.45, 0.35)
+# Drop zone: tool0 (x, y) in base_link. The grasp centre is 0.15 m ahead of tool0,
+# i.e. above the drop_bin on the packing table at (0.25, -0.45) (retail_shelf.sdf).
+DROP_XY = (0.10, -0.45)
+BIN_TOP_Z = 0.55       # top of the bin walls
+DROP_MARGIN = 0.04     # clearance between the carried item and the bin walls
 
 # Items from retail_shelf.sdf (placeholder until perception provides them):
 # x of the front face, y and z of the centre, in base_link.
 ITEMS = {
-    "cereal_box": {"front_x": 0.445, "y": 0.0, "z": 0.226},
-    "glass_jar": {"front_x": 0.5025, "y": 0.0, "z": 0.461},
-    "pill_vial": {"front_x": 0.525, "y": 0.0, "z": 0.681},
+    "cereal_box": {"front_x": 0.545, "y": 0.0, "z": 0.226},
+    "glass_jar": {"front_x": 0.6025, "y": 0.0, "z": 0.461},
+    "pill_vial": {"front_x": 0.625, "y": 0.0, "z": 0.681},
 }
 
 # Half the item's depth in x, to turn a detected centre into a front face.
 HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
+# Half the item height: the item hangs this far below the grasp centre when carried.
+HALF_Z = {"cereal_box": 0.125, "glass_jar": 0.06, "pill_vial": 0.03}
 
 # Gripper (retail_sim/urdf/parallel_gripper.xacro): finger joint q = 0 open,
 # 0.045 fully closed. If the fingers close past GRIP_EMPTY nothing is held.
@@ -136,13 +140,14 @@ class OrderManager(Node):
         x_pre = (item["front_x"] - self.get_parameter("finger_tip").value
                  - self.get_parameter("clearance").value)
         y, z = item["y"], item["z"]
+        drop_z = BIN_TOP_Z + HALF_Z[name] + DROP_MARGIN
         steps = [
             ("open gripper", lambda: self._gripper("open", name)),
             ("pre-grasp", lambda: self._move_pose(x_pre, y, z, "pre-grasp")),
             ("approach", lambda: self._move_line(x_grasp, y, z, "approach")),
             ("grasp", lambda: self._gripper("close", name)),
             ("retreat", lambda: self._move_line(x_pre, y, z, "retreat")),
-            ("move to drop", lambda: self._move_pose(*DROP, "drop zone")),
+            ("move to drop", lambda: self._move_pose(*DROP_XY, drop_z, "drop zone")),
             ("release", lambda: self._gripper("open", name)),
             ("go home", lambda: self._move_joints(HOME, "home")),
         ]
