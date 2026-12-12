@@ -21,24 +21,28 @@ from builtin_interfaces.msg import Duration
 # Joint angles of the safe start pose the simulation starts in.
 HOME = [0.0, -1.57, 0.0, -1.57, 0.0, 0.0]
 
-# Drop zone: tool0 (x, y) in base_link. The grasp centre is 0.15 m ahead of tool0,
-# i.e. above the drop_bin on the packing table at (0.25, -0.45) (retail_shelf.sdf).
-DROP_XY = (0.10, -0.45)
-BIN_TOP_Z = 0.55       # top of the bin walls
-DROP_MARGIN = 0.04     # clearance between the carried item and the bin walls
+# Drop: tool0 directly above the drop_bin on the packing table at (-0.20, -0.40)
+# (retail_shelf.sdf), gripper pointing straight down. Out of the camera's view.
+DROP_XY = (-0.20, -0.40)
+DROP_QUAT = (0.0, 1.0, 0.0, 0.0)  # tool z-axis down
+BIN_TOP_Z = 0.40       # top of the bin walls
+DROP_MARGIN = 0.04     # clearance between the fingertips / carried item and the bin walls
 
 # Items from retail_shelf.sdf (placeholder until perception provides them):
 # x of the front face, y and z of the centre, in base_link.
 ITEMS = {
-    "cereal_box": {"front_x": 0.545, "y": 0.0, "z": 0.226},
-    "glass_jar": {"front_x": 0.6025, "y": 0.0, "z": 0.461},
-    "pill_vial": {"front_x": 0.625, "y": 0.0, "z": 0.681},
+    "cereal_box": {"front_x": 0.645, "y": 0.0, "z": 0.226},
+    "glass_jar": {"front_x": 0.7025, "y": 0.0, "z": 0.461},
+    "pill_vial": {"front_x": 0.725, "y": 0.0, "z": 0.681},
 }
 
 # Half the item's depth in x, to turn a detected centre into a front face.
 HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
-# Half the item height: the item hangs this far below the grasp centre when carried.
-HALF_Z = {"cereal_box": 0.125, "glass_jar": 0.06, "pill_vial": 0.03}
+
+# Front edge of the shelf boards (retail_shelf.sdf). On retreat the carried item is
+# pulled back until its back face is EXTRACT_MARGIN in front of this edge.
+SHELF_FRONT_X = 0.60
+EXTRACT_MARGIN = 0.03
 
 # Gripper (retail_sim/urdf/parallel_gripper.xacro): finger joint q = 0 open,
 # 0.045 fully closed. If the fingers close past GRIP_EMPTY nothing is held.
@@ -59,6 +63,9 @@ class OrderManager(Node):
         self.declare_parameter("finger_tip", 0.18)
         self.declare_parameter("clearance", 0.02)
         self.declare_parameter("attempts", 3)
+        # Velocity/acceleration scaling while carrying an item (slower moves keep the
+        # arm within the controller's tracking tolerance under load).
+        self.declare_parameter("carry_speed", 0.12)
         self._client = ActionClient(self, MoveGroup, "/move_action")
         self._grip_pub = self.create_publisher(Float64, "/gripper/command", 10)
         self._scene = self.create_client(ApplyPlanningScene, "/apply_planning_scene")
@@ -140,14 +147,22 @@ class OrderManager(Node):
         x_pre = (item["front_x"] - self.get_parameter("finger_tip").value
                  - self.get_parameter("clearance").value)
         y, z = item["y"], item["z"]
-        drop_z = BIN_TOP_Z + HALF_Z[name] + DROP_MARGIN
+        # Pointing down, the item hangs HALF_X below the grasp centre, which is
+        # finger_length below tool0; the fingertips reach finger_tip below tool0.
+        f_len = self.get_parameter("finger_length").value
+        f_tip = self.get_parameter("finger_tip").value
+        drop_z = BIN_TOP_Z + DROP_MARGIN + max(f_tip, f_len + HALF_X[name])
+        # Retreat far enough that the whole item leaves the shelf (deep items need more).
+        x_back = item["front_x"] + 2 * HALF_X[name]
+        x_out = min(x_pre, SHELF_FRONT_X - EXTRACT_MARGIN - (x_back - x_grasp))
         steps = [
             ("open gripper", lambda: self._gripper("open", name)),
             ("pre-grasp", lambda: self._move_pose(x_pre, y, z, "pre-grasp")),
             ("approach", lambda: self._move_line(x_grasp, y, z, "approach")),
             ("grasp", lambda: self._gripper("close", name)),
-            ("retreat", lambda: self._move_line(x_pre, y, z, "retreat")),
-            ("move to drop", lambda: self._move_pose(*DROP_XY, drop_z, "drop zone")),
+            ("retreat", lambda: self._move_line(x_out, y, z, "retreat", min_fraction=0.6)),
+            ("move to drop", lambda: self._move_pose(*DROP_XY, drop_z, "drop zone", DROP_QUAT,
+                                                     self.get_parameter("carry_speed").value)),
             ("release", lambda: self._gripper("open", name)),
             ("go home", lambda: self._move_joints(HOME, "home")),
         ]
@@ -252,7 +267,7 @@ class OrderManager(Node):
         self._say(f"{name}: detached and removed from planning scene success={ok}")
         return ok
 
-    def _ik(self, x, y, z, tries=5):
+    def _ik(self, x, y, z, quat=goto_pose.ORIENTATION, tries=5):
         """Collision-aware IK for tool0 at (x, y, z) with the fixed grasp orientation.
         /compute_ik restarts from random seeds and can return any of the arm's
         configurations (e.g. a flipped elbow or a joint wound by 2*pi), so several
@@ -275,7 +290,7 @@ class OrderManager(Node):
             p = ik.pose_stamped.pose
             p.position.x, p.position.y, p.position.z = x, y, z
             (p.orientation.x, p.orientation.y, p.orientation.z,
-             p.orientation.w) = goto_pose.ORIENTATION
+             p.orientation.w) = quat
             ik.timeout = Duration(sec=1)
             future = self._ik_client.call_async(req)
             if not self._wait(future, 10.0):
@@ -292,21 +307,24 @@ class OrderManager(Node):
                 best = q
         return best
 
-    def _move_pose(self, x, y, z, label):
+    def _move_pose(self, x, y, z, label, quat=goto_pose.ORIENTATION, speed=None):
         for attempt in range(1, self.get_parameter("attempts").value + 1):
-            q = self._ik(x, y, z)
+            q = self._ik(x, y, z, quat)
             if q is not None:
                 goal = goto_joints.build_goal(q, True)
             else:
                 self.get_logger().info(f"{label}: IK found no collision-free solution, trying pose goal")
-                goal = goto_pose.build_goal(x, y, z, True)
+                goal = goto_pose.build_goal(x, y, z, True, quat)
+            if speed is not None:
+                goal.request.max_velocity_scaling_factor = speed
+                goal.request.max_acceleration_scaling_factor = speed
             text = f"{label} x={x:.3f} y={y:.3f} z={z:.3f} try {attempt}"
             if self._run(goal, text):
                 return True
             time.sleep(1.0)  # let joint states settle before retrying
         return False
 
-    def _move_line(self, x, y, z, label):
+    def _move_line(self, x, y, z, label, min_fraction=0.99):
         """Straight-line tool0 move (approach/retreat), keeping the grasp orientation.
         A sampling planner tends to detour and sweep a finger through the item here."""
         for attempt in range(1, self.get_parameter("attempts").value + 1):
@@ -335,10 +353,12 @@ class OrderManager(Node):
                 self.get_logger().error(f"{text}: no answer")
                 continue
             res = future.result()
-            if res.fraction < 0.99:
+            if res.fraction < min_fraction:
                 self.get_logger().info(f"{text}: only {res.fraction:.0%} of the line is feasible")
                 time.sleep(1.0)
                 continue
+            if res.fraction < 0.99:
+                self.get_logger().info(f"{text}: executing {res.fraction:.0%} of the line")
             goal = ExecuteTrajectory.Goal(trajectory=res.solution)
             if self._run(goal, text, self._exec_client):
                 return True

@@ -18,11 +18,11 @@ OUT = os.path.expanduser("~/dataset")
 Y_RANGE = (-0.20, 0.20)  # keeps the whole cereal box inside the image
 # resting z of the centre, size (x, y, z), allowed x range on the board
 ITEMS = {
-    "cereal_box": {"z": 0.226, "size": (0.19, 0.07, 0.25), "xr": (0.60, 0.67)},
-    "glass_jar": {"z": 0.461, "size": (0.075, 0.075, 0.12), "xr": (0.60, 0.70)},
-    "pill_vial": {"z": 0.681, "size": (0.03, 0.03, 0.06), "xr": (0.58, 0.72)},
+    "cereal_box": {"z": 0.226, "size": (0.19, 0.07, 0.25), "xr": (0.70, 0.77)},
+    "glass_jar": {"z": 0.461, "size": (0.075, 0.075, 0.12), "xr": (0.70, 0.80)},
+    "pill_vial": {"z": 0.681, "size": (0.03, 0.03, 0.06), "xr": (0.68, 0.82)},
 }
-HOME_X, HOME_Y = 0.64, 0.0
+HOME_X, HOME_Y = 0.74, 0.0
 
 
 def set_pose(name, x, y, z):
@@ -112,3 +112,7 @@ def main():
             set_pose(name, HOME_X, HOME_Y, item["z"])
         node.destroy_node()
         rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
