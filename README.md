@@ -22,7 +22,7 @@ Demo video: _link to be added_
 - Universal Robots ROS 2 packages, MoveIt 2 and the Gazebo bridge:
 
 ```bash
-sudo apt install ros-jazzy-ur ros-jazzy-ur-simulation-gz ros-jazzy-moveit ros-jazzy-ros-gz
+sudo apt install ros-jazzy-ur ros-jazzy-ur-simulation-gz ros-jazzy-moveit ros-jazzy-ros-gz ros-jazzy-py-trees
 ```
 
 - A Python virtual environment for perception (PyTorch, OpenCV), with access to the ROS Python packages:
@@ -134,7 +134,7 @@ Every box and cylinder collision in `retail_shelf.sdf` is loaded into the MoveIt
 1. **Simulation:** `ur_simulation_gz` spawns the UR5e (with the gripper on `tool0`) into `retail_shelf.sdf`. ros2_control runs the `scaled_joint_trajectory_controller`; each finger has a Gazebo position controller commanded on `/gripper/command`.
 2. **Planning:** MoveIt 2 `move_group` with OMPL (RRTConnect) and KDL IK. `scene_setup` loads every collision shape of the world file into the planning scene. Approach and retreat are straight Cartesian paths.
 3. **Perception:** `item_locator` runs a small heatmap network (`ItemNet`) on each RGB frame to find each item's centre pixel, reads the depth there, and back-projects to `base_link` using the known camera pose. Detections are published on `/perception/<item>`.
-4. **Orchestration:** `order_manager` processes each item: locate, open gripper, pre-grasp, linear approach, grasp, linear retreat, move to the bin, release, home. Failed steps are retried; a failed item is skipped and the arm returns home.
+4. **Orchestration:** `order_manager` runs a py_trees behaviour tree per item: locate, open gripper, pre-grasp, linear approach, grasp, linear retreat, lift, move to the bin, release, home. Every motion has a retry decorator; if a step still fails, a recovery branch opens the gripper, backs out of the shelf and returns home, and the item is reported as failed. The tree is printed to the log at the first order.
 
 ## Perception training
 

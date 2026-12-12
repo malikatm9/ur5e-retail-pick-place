@@ -11,6 +11,9 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from retail_interfaces.msg import Order
 from retail_planning import goto_joints, goto_pose
+import py_trees
+
+from retail_orchestrator.pick_tree import build_item_tree
 from std_msgs.msg import Float64, String
 from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.msg import AttachedCollisionObject, CollisionObject, PlanningScene
@@ -26,7 +29,9 @@ HOME = [0.0, -1.57, 0.0, -1.57, 0.0, 0.0]
 DROP_XY = (-0.20, -0.40)
 DROP_QUAT = (0.0, 1.0, 0.0, 0.0)  # tool z-axis down
 BIN_TOP_Z = 0.40       # top of the bin walls
-DROP_MARGIN = 0.04     # clearance between the fingertips / carried item and the bin walls
+# Clearance above the bin walls for the fingertips / carried item. Items already in the
+# bin are not in MoveIt's scene and can stand up to ~0.11 m above the walls (box on end).
+DROP_MARGIN = 0.15
 
 # Items from retail_shelf.sdf (placeholder until perception provides them):
 # x of the front face, y and z of the centre, in base_link.
@@ -43,6 +48,9 @@ HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
 # pulled back until its back face is EXTRACT_MARGIN in front of this edge.
 SHELF_FRONT_X = 0.60
 EXTRACT_MARGIN = 0.03
+# At the pre-grasp the open fingertips stay this far in front of the shelf edge, so the
+# planned move ends in open space and the straight-line approach enters the shelf.
+SHELF_CLEARANCE = 0.05
 # After the retreat the item is lifted straight up to this tool0 height (above the
 # shelf top at 0.75 m), so the move to the bin starts in open space.
 Z_TRANSPORT = 0.80
@@ -79,6 +87,7 @@ class OrderManager(Node):
         self.create_subscription(JointState, "/joint_states", self._on_joints, 10)
         self._held = None
         self._backout = None
+        self._tree_shown = False
         self._status = self.create_publisher(String, "/order_status", 10)
         self._orders = queue.Queue()
         self.declare_parameter("use_perception", True)
@@ -137,47 +146,53 @@ class OrderManager(Node):
                 self._say(f"{order.order_id}: unknown item '{name}', skipping")
                 failed.append(name)
                 continue
-            if self._pick_and_place(order.order_id, name):
+            if self._run_item_tree(order.order_id, name):
                 done.append(name)
             else:
                 failed.append(name)
-                self._recover()
         self._say(f"{order.order_id}: finished, placed={done} failed={failed}")
 
-    def _pick_and_place(self, order_id, name):
+    def plan_item(self, name):
+        """Locate the item and compute every waypoint of its pick-and-place."""
         item = self._locate(name)
-        centre_x = item["front_x"] + HALF_X[name]
-        x_grasp = centre_x - self.get_parameter("finger_length").value
-        x_pre = (item["front_x"] - self.get_parameter("finger_tip").value
-                 - self.get_parameter("clearance").value)
-        y, z = item["y"], item["z"]
-        # Pointing down, the item hangs HALF_X below the grasp centre, which is
-        # finger_length below tool0; the fingertips reach finger_tip below tool0.
         f_len = self.get_parameter("finger_length").value
         f_tip = self.get_parameter("finger_tip").value
-        drop_z = BIN_TOP_Z + DROP_MARGIN + max(f_tip, f_len + HALF_X[name])
+        centre_x = item["front_x"] + HALF_X[name]
+        x_grasp = centre_x - f_len
+        x_pre = min(item["front_x"] - f_tip - self.get_parameter("clearance").value,
+                    SHELF_FRONT_X - SHELF_CLEARANCE - f_tip)
+        y, z = item["y"], item["z"]
         # Retreat far enough that the whole item leaves the shelf (deep items need more).
         x_back = item["front_x"] + 2 * HALF_X[name]
         x_out = min(x_pre, SHELF_FRONT_X - EXTRACT_MARGIN - (x_back - x_grasp))
+        # Pointing down, the item hangs HALF_X below the grasp centre, which is
+        # finger_length below tool0; the fingertips reach finger_tip below tool0.
+        drop_z = BIN_TOP_Z + DROP_MARGIN + max(f_tip, f_len + HALF_X[name])
         self._backout = (x_pre, y, z)  # safe point in front of the shelf for recovery
-        steps = [
-            ("open gripper", lambda: self._gripper("open", name)),
-            ("pre-grasp", lambda: self._move_pose(x_pre, y, z, "pre-grasp")),
-            ("approach", lambda: self._move_line(x_grasp, y, z, "approach", backout=(x_pre, y, z))),
-            ("grasp", lambda: self._gripper("close", name)),
-            ("retreat", lambda: self._move_line(x_out, y, z, "retreat", min_fraction=0.6)),
-            ("lift", lambda: self._move_line(x_out, y, max(z, Z_TRANSPORT), "lift", min_fraction=0.5)),
-            ("move to drop", lambda: self._move_pose(*DROP_XY, drop_z, "drop zone", DROP_QUAT,
-                                                     self.get_parameter("carry_speed").value)),
-            ("release", lambda: self._gripper("open", name)),
-            ("go home", lambda: self._move_joints(HOME, "home")),
-        ]
-        for label, action in steps:
-            self._say(f"{order_id}/{name}: {label}")
-            if not action():
-                self._say(f"{order_id}/{name}: {label} FAILED")
-                return False
-        return True
+        return {
+            "pre": (x_pre, y, z),
+            "grasp": (x_grasp, y, z),
+            "out": (x_out, y, z),
+            "lift": (x_out, y, max(z, Z_TRANSPORT)),
+            "drop": (*DROP_XY, drop_z),
+            "drop_quat": DROP_QUAT,
+            "carry_speed": self.get_parameter("carry_speed").value,
+            "home": HOME,
+        }
+
+    def _run_item_tree(self, order_id, name):
+        """Build the behaviour tree for one item and tick it at 10 Hz until it finishes."""
+        root = build_item_tree(self, order_id, name, ITEMS,
+                               self.get_parameter("attempts").value)
+        if not self._tree_shown:
+            self.get_logger().info("item behaviour tree:\n" + py_trees.display.ascii_tree(root))
+            self._tree_shown = True
+        tree = py_trees.trees.BehaviourTree(root)
+        tree.tick()
+        while root.status == py_trees.common.Status.RUNNING and rclpy.ok():
+            time.sleep(0.1)
+            tree.tick()
+        return root.status == py_trees.common.Status.SUCCESS
 
     def _recover(self):
         """After a failed item: let go of anything held, back out of the shelf, go home."""
@@ -315,8 +330,8 @@ class OrderManager(Node):
                 best = q
         return best
 
-    def _move_pose(self, x, y, z, label, quat=goto_pose.ORIENTATION, speed=None):
-        for attempt in range(1, self.get_parameter("attempts").value + 1):
+    def _move_pose(self, x, y, z, label, quat=goto_pose.ORIENTATION, speed=None, attempts=None):
+        for attempt in range(1, (attempts or self.get_parameter("attempts").value) + 1):
             q = self._ik(x, y, z, quat)
             if q is not None:
                 goal = goto_joints.build_goal(q, True)
@@ -332,10 +347,11 @@ class OrderManager(Node):
             time.sleep(1.0)  # let joint states settle before retrying
         return False
 
-    def _move_line(self, x, y, z, label, min_fraction=0.99, backout=None, avoid_collisions=True):
+    def _move_line(self, x, y, z, label, min_fraction=0.99, backout=None, avoid_collisions=True,
+                   attempts=None):
         """Straight-line tool0 move (approach/retreat), keeping the grasp orientation.
         A sampling planner tends to detour and sweep a finger through the item here."""
-        for attempt in range(1, self.get_parameter("attempts").value + 1):
+        for attempt in range(1, (attempts or self.get_parameter("attempts").value) + 1):
             text = f"{label} (line) x={x:.3f} y={y:.3f} z={z:.3f} try {attempt}"
             if not self._cart_client.wait_for_service(timeout_sec=5.0):
                 self.get_logger().error("/compute_cartesian_path not available")
@@ -383,8 +399,8 @@ class OrderManager(Node):
         self._say(f"backing out to x={x:.3f}")
         return self._move_line(x, y, z, "back out", min_fraction=0.3, avoid_collisions=False)
 
-    def _move_joints(self, positions, label):
-        for attempt in range(1, self.get_parameter("attempts").value + 1):
+    def _move_joints(self, positions, label, attempts=None):
+        for attempt in range(1, (attempts or self.get_parameter("attempts").value) + 1):
             goal = goto_joints.build_goal(positions, True)
             if self._run(goal, f"{label} try {attempt}"):
                 return True
