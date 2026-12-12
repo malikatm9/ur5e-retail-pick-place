@@ -43,6 +43,9 @@ HALF_X = {"cereal_box": 0.095, "glass_jar": 0.0375, "pill_vial": 0.015}
 # pulled back until its back face is EXTRACT_MARGIN in front of this edge.
 SHELF_FRONT_X = 0.60
 EXTRACT_MARGIN = 0.03
+# After the retreat the item is lifted straight up to this tool0 height (above the
+# shelf top at 0.75 m), so the move to the bin starts in open space.
+Z_TRANSPORT = 0.80
 
 # Gripper (retail_sim/urdf/parallel_gripper.xacro): finger joint q = 0 open,
 # 0.045 fully closed. If the fingers close past GRIP_EMPTY nothing is held.
@@ -75,6 +78,7 @@ class OrderManager(Node):
         self._joints = {}
         self.create_subscription(JointState, "/joint_states", self._on_joints, 10)
         self._held = None
+        self._backout = None
         self._status = self.create_publisher(String, "/order_status", 10)
         self._orders = queue.Queue()
         self.declare_parameter("use_perception", True)
@@ -155,12 +159,14 @@ class OrderManager(Node):
         # Retreat far enough that the whole item leaves the shelf (deep items need more).
         x_back = item["front_x"] + 2 * HALF_X[name]
         x_out = min(x_pre, SHELF_FRONT_X - EXTRACT_MARGIN - (x_back - x_grasp))
+        self._backout = (x_pre, y, z)  # safe point in front of the shelf for recovery
         steps = [
             ("open gripper", lambda: self._gripper("open", name)),
             ("pre-grasp", lambda: self._move_pose(x_pre, y, z, "pre-grasp")),
-            ("approach", lambda: self._move_line(x_grasp, y, z, "approach")),
+            ("approach", lambda: self._move_line(x_grasp, y, z, "approach", backout=(x_pre, y, z))),
             ("grasp", lambda: self._gripper("close", name)),
             ("retreat", lambda: self._move_line(x_out, y, z, "retreat", min_fraction=0.6)),
+            ("lift", lambda: self._move_line(x_out, y, max(z, Z_TRANSPORT), "lift", min_fraction=0.5)),
             ("move to drop", lambda: self._move_pose(*DROP_XY, drop_z, "drop zone", DROP_QUAT,
                                                      self.get_parameter("carry_speed").value)),
             ("release", lambda: self._gripper("open", name)),
@@ -174,11 +180,13 @@ class OrderManager(Node):
         return True
 
     def _recover(self):
-        """After a failed item: let go of anything held, then go home."""
+        """After a failed item: let go of anything held, back out of the shelf, go home."""
         self._fingers(GRIP_OPEN)
         if self._held:
             self._detach(self._held)
-        self._move_joints(HOME, "recover to home")
+        if not self._move_joints(HOME, "recover to home") and self._backout:
+            self._back_out(self._backout)
+            self._move_joints(HOME, "recover to home")
 
     def _gripper(self, command, name):
         if command == "open":
@@ -324,7 +332,7 @@ class OrderManager(Node):
             time.sleep(1.0)  # let joint states settle before retrying
         return False
 
-    def _move_line(self, x, y, z, label, min_fraction=0.99):
+    def _move_line(self, x, y, z, label, min_fraction=0.99, backout=None, avoid_collisions=True):
         """Straight-line tool0 move (approach/retreat), keeping the grasp orientation.
         A sampling planner tends to detour and sweep a finger through the item here."""
         for attempt in range(1, self.get_parameter("attempts").value + 1):
@@ -343,7 +351,7 @@ class OrderManager(Node):
              target.orientation.w) = goto_pose.ORIENTATION
             req.waypoints = [target]
             req.max_step = 0.005
-            req.avoid_collisions = True
+            req.avoid_collisions = avoid_collisions
             for field, value in (("max_velocity_scaling_factor", 0.1),
                                  ("max_acceleration_scaling_factor", 0.1)):
                 if hasattr(req, field):
@@ -363,7 +371,17 @@ class OrderManager(Node):
             if self._run(goal, text, self._exec_client):
                 return True
             time.sleep(1.0)
+            if backout is not None:
+                self._back_out(backout)
         return False
+
+    def _back_out(self, target):
+        """Straight line to a safe point in front of the shelf, allowing contact on the
+        way: used when the gripper stopped touching the item or the shelf, where every
+        collision-checked plan is refused."""
+        x, y, z = target
+        self._say(f"backing out to x={x:.3f}")
+        return self._move_line(x, y, z, "back out", min_fraction=0.3, avoid_collisions=False)
 
     def _move_joints(self, positions, label):
         for attempt in range(1, self.get_parameter("attempts").value + 1):
